@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sta arrivando! 🎄</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #e63946;
+      --green: #2ecc71;
+      --gold: #ffd166;
+      --snow: #ffffff;
+    }
+
+    html, body { min-height: 100%; }
+
+    body {
+      font-family: 'Nunito', system-ui, sans-serif;
+      color: var(--snow);
+      background: radial-gradient(ellipse at top, #1b4d3e 0%, #0b2a24 55%, #06161a 100%) fixed;
+      overflow-x: hidden;
+      text-align: center;
+    }
+
+    #snow {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .lights {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      justify-content: space-around;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .lights::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 10px;
+      background: #222;
+    }
+
+    .lights i {
+      position: relative;
+      top: 6px;
+      width: 12px;
+      height: 18px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation: twinkle 1.6s infinite ease-in-out;
+    }
+
+    .lights i:nth-child(4n+1) { background: var(--red);   box-shadow: 0 0 14px 4px var(--red); }
+    .lights i:nth-child(4n+2) { background: var(--gold);  box-shadow: 0 0 14px 4px var(--gold); animation-delay: .4s; }
+    .lights i:nth-child(4n+3) { background: var(--green); box-shadow: 0 0 14px 4px var(--green); animation-delay: .8s; }
+    .lights i:nth-child(4n+4) { background: #4cc9f0;      box-shadow: 0 0 14px 4px #4cc9f0; animation-delay: 1.2s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .35; transform: scale(.85); }
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 5rem 1.25rem 3rem;
+      gap: 1.5rem;
+    }
+
+    .tree {
+      font-size: clamp(3.5rem, 12vw, 6rem);
+      animation: bounce 1.8s infinite ease-in-out;
+      filter: drop-shadow(0 0 18px rgba(255, 209, 102, .6));
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50%      { transform: translateY(-14px) rotate(3deg); }
+    }
+
+    h1 {
+      font-family: 'Mountains of Christmas', cursive;
+      font-size: clamp(2.4rem, 9vw, 5.5rem);
+      line-height: 1.05;
+      color: var(--gold);
+      text-shadow: 0 0 20px rgba(255, 209, 102, .5), 3px 3px 0 var(--red);
+    }
+
+    .sub {
+      font-size: clamp(1rem, 3.2vw, 1.5rem);
+      font-weight: 700;
+      max-width: 34rem;
+      opacity: .95;
+    }
+
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(.5rem, 2vw, 1.25rem);
+      width: min(100%, 44rem);
+      margin-top: .5rem;
+    }
+
+    .box {
+      background: rgba(255, 255, 255, .08);
+      border: 2px solid rgba(255, 255, 255, .25);
+      border-radius: 1.25rem;
+      padding: clamp(.8rem, 3vw, 1.6rem) .25rem;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+      position: relative;
+    }
+
+    .box:nth-child(odd)  { border-color: rgba(230, 57, 70, .75); }
+    .box:nth-child(even) { border-color: rgba(46, 204, 113, .75); }
+
+    .num {
+      display: block;
+      font-size: clamp(2rem, 11vw, 4.5rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .label {
+      display: block;
+      margin-top: .5rem;
+      font-size: clamp(.65rem, 2.4vw, 1rem);
+      text-transform: uppercase;
+      letter-spacing: .15em;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .games {
+      font-size: clamp(1.6rem, 6vw, 2.4rem);
+      letter-spacing: .4rem;
+    }
+
+    .games span { display: inline-block; animation: wiggle 2.2s infinite ease-in-out; }
+    .games span:nth-child(2) { animation-delay: .3s; }
+    .games span:nth-child(3) { animation-delay: .6s; }
+    .games span:nth-child(4) { animation-delay: .9s; }
+    .games span:nth-child(5) { animation-delay: 1.2s; }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-12deg); }
+      50%      { transform: rotate(12deg); }
+    }
+
+    .note {
+      font-size: .85rem;
+      opacity: .6;
+    }
+
+    .hidden { display: none !important; }
+
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    button {
+      font: inherit;
+      font-weight: 800;
+      font-size: clamp(1.1rem, 4vw, 1.6rem);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: .8rem 2rem;
+      cursor: pointer;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 10px 24px rgba(0, 0, 0, .35);
+      transition: transform .12s, box-shadow .12s;
+    }
+
+    button:hover  { transform: translateY(-3px) scale(1.04); }
+    button:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+
+    .btn-yes { background: var(--green); }
+    .btn-no  { background: var(--red); }
+
+    .btn-link {
+      background: none;
+      box-shadow: none;
+      font-size: .9rem;
+      font-weight: 700;
+      text-decoration: underline;
+      opacity: .6;
+      padding: .25rem .5rem;
+    }
+
+    .btn-link:hover { opacity: 1; transform: none; }
+
+    body.arrived h1 { color: var(--red); text-shadow: 0 0 25px var(--gold), 3px 3px 0 var(--gold); }
+
+    body.yes h1 {
+      color: var(--gold);
+      text-shadow: 0 0 25px var(--gold), 3px 3px 0 var(--green);
+      animation: pop 1s infinite ease-in-out;
+    }
+
+    @keyframes pop {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.06); }
+    }
+
+    body.no {
+      background: radial-gradient(ellipse at top, #3a3f47 0%, #1c2128 60%, #0d1014 100%) fixed;
+    }
+
+    body.no h1 {
+      color: #9aa5b1;
+      text-shadow: 0 0 12px #000, 3px 3px 0 #4a2a2a;
+      animation: shake .5s infinite;
+    }
+
+    body.no .tree { animation: sob 1.2s infinite ease-in-out; filter: none; }
+    body.no .lights i { animation: none; background: #333; box-shadow: none; }
+    body.no .lights i:nth-child(7n) { animation: flicker 2s infinite; background: var(--red); box-shadow: 0 0 10px 2px var(--red); }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25%      { transform: translateX(-4px) rotate(-1deg); }
+      75%      { transform: translateX(4px) rotate(1deg); }
+    }
+
+    @keyframes sob {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50%      { transform: translateY(6px) scale(.95); }
+    }
+
+    @keyframes flicker {
+      0%, 90%, 100% { opacity: 1; }
+      92%, 96%      { opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <div class="lights" id="lights" aria-hidden="true"></div>
+
+  <main>
+    <div class="tree" id="tree" aria-hidden="true">🎄</div>
+    <h1 id="title">Sta arrivando!<br>Sta succedendo!</h1>
+    <p class="sub" id="sub">Il mio umano preferito viene a trovarmi per Natale. Giochi da tavolo, snack e un SACCO di divertimento in arrivo!</p>
+
+    <div class="countdown" id="countdown" role="timer" aria-live="off">
+      <div class="box"><span class="num" id="d">--</span><span class="label">Giorni</span></div>
+      <div class="box"><span class="num" id="h">--</span><span class="label">Ore</span></div>
+      <div class="box"><span class="num" id="m">--</span><span class="label">Minuti</span></div>
+      <div class="box"><span class="num" id="s">--</span><span class="label">Secondi</span></div>
+    </div>
+
+    <div class="buttons hidden" id="question">
+      <button class="btn-yes" id="yes">Sì, l'ha mantenuta!</button>
+      <button class="btn-no" id="no">No, non l'ha mantenuta...</button>
+    </div>
+
+    <div class="buttons hidden" id="again">
+      <button class="btn-link" id="reset">Aspetta, voglio rispondere di nuovo</button>
+    </div>
+
+    <div class="games" id="games" aria-hidden="true"><span>🎲</span><span>🃏</span><span>♟️</span><span>🧩</span><span>🎁</span></div>
+    <p class="note" id="note">Conto alla rovescia fino al 26 dicembre 2026, ore 16:17 (ora di Amsterdam)</p>
+  </main>
+
+  <script>
+    // 26 Dec 2026 16:17 Amsterdam (CET, UTC+1 in winter) = 15:17 UTC
+    // Add ?arrived to the URL to preview the post-arrival screens.
+    const TARGET = location.search.includes('arrived') ? Date.now() - 1000 : Date.UTC(2026, 11, 26, 15, 17, 0);
+
+    const $ = id => document.getElementById(id);
+    const pad = n => String(n).padStart(2, '0');
+    const show = (id, on) => $(id).classList.toggle('hidden', !on);
+
+    const lights = $('lights');
+
+    let arrived = false;
+
+    function tick() {
+      let diff = TARGET - Date.now();
+      if (diff <= 0) {
+        diff = 0;
+        if (!arrived) ask();
+      }
+      const t = Math.floor(diff / 1000);
+      $('d').textContent = Math.floor(t / 86400);
+      $('h').textContent = pad(Math.floor(t % 86400 / 3600));
+      $('m').textContent = pad(Math.floor(t % 3600 / 60));
+      $('s').textContent = pad(t % 60);
+    }
+
+    const PUNISHMENTS = [
+      'piazzare il suo contadino in un prato sterminato a Carcassonne e aspettare il conteggio finale con la fede di un monaco.',
+      'prendersi tutte le penalità sul pavimento ad Azul e chiudere la partita a meno quattordici, ringraziando.',
+      'parlare per un\'ora come un personaggio di Lovecraft uscito di senno, ogni volta che fallisce un test di Sanità Mentale ad Arkham Horror.',
+      'dare tutti gli indizi di Dixit cantando solo canzoni di Natale. Stonato.',
+      'fare da solo il setup di ogni scenario di Gloomhaven e rimettere tutto nella scatola da dieci chili mentre gli altri bevono vin brulé.',
+      'fare il gregario a La Flame Rouge: tirare il gruppo per tutta la tappa e poi guardare un altro vincere in volata.',
+      'sbagliare ogni curva a Heat e commentare i propri errori come un telecronista di Formula 1 in piena crisi di nervi.',
+      'celebrare, a Toy Battle, un funerale solenne con discorso commosso per ogni giocattolo perso in battaglia.',
+      'essere dichiarato paziente zero a Pandemic: a ogni carta Epidemia chiedere scusa al mondo intero e disinfettare le mani a tutti.',
+      'fare il banchiere quando si gioca a Monopoly.'
+    ];
+
+    function setScene({ cls, tree, title, sub, tab, games, mode }) {
+      document.body.classList.remove('yes', 'no');
+      if (cls) document.body.classList.add(cls);
+      $('tree').textContent = tree;
+      $('title').innerHTML = title;
+      $('sub').textContent = sub;
+      document.title = tab;
+      if (games) $('games').innerHTML = [...games].map(g => `<span>${g}</span>`).join('');
+      setMode(mode);
+    }
+
+    function ask() {
+      arrived = true;
+      document.body.classList.add('arrived');
+      show('countdown', false);
+      show('note', false);
+      show('question', true);
+      show('again', false);
+      setScene({
+        tree: '🤔',
+        title: 'Decio ha mantenuto<br>la promessa?',
+        sub: 'Il conto alla rovescia è finito. Sii sincero...',
+        tab: 'Decio ha mantenuto la promessa? 🤔',
+        games: ['🎲', '🃏', '♟️', '🧩', '🎁'],
+        mode: 'snow'
+      });
+    }
+
+    function answer(kept) {
+      show('question', false);
+      show('again', true);
+      setScene(kept ? {
+        cls: 'yes',
+        tree: '🥳',
+        title: 'L\'HA MANTENUTA!<br>LEGGENDA!',
+        sub: 'Promessa mantenuta, un amico alla porta e un tavolo pieno di giochi da tavolo. Che i giochi abbiano inizio! Buon Natale!',
+        tab: 'Ha mantenuto la promessa! 🎉',
+        games: ['🎉', '🏆', '🎲', '🥂', '🎊'],
+        mode: 'confetti'
+      } : {
+        cls: 'no',
+        tree: '😭',
+        title: 'BUUUUU!<br>CHE VERGOGNA!',
+        sub: 'Decio è condannato a: ' + PUNISHMENTS[Math.floor(Math.random() * PUNISHMENTS.length)],
+        tab: 'Buu! 🍅',
+        games: ['🍅', '💸', '🍅', '😢', '🍅'],
+        mode: 'tomatoes'
+      });
+    }
+
+    $('yes').onclick = () => answer(true);
+    $('no').onclick = () => answer(false);
+    $('reset').onclick = ask;
+
+    // Particles: snow, confetti or falling tomatoes
+    const canvas = $('snow');
+    const ctx = canvas.getContext('2d');
+    const COLORS = ['#e63946', '#ffd166', '#2ecc71', '#4cc9f0', '#ff70a6', '#ffffff'];
+    const SAD = ['🍅', '🍅', '🍅', '😢', '💧'];
+    const sprites = {};
+    let W, H, parts = [], mode = 'snow';
+
+    function sprite(glyph) {
+      if (!sprites[glyph]) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const g = c.getContext('2d');
+        g.font = '48px serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(glyph, 32, 34);
+        sprites[glyph] = c;
+      }
+      return sprites[glyph];
+    }
+
+    function spawn(initial) {
+      const p = {
+        x: Math.random() * W,
+        y: initial ? Math.random() * H : -20,
+        p: Math.random() * Math.PI * 2,
+        r: Math.random() * 3 + 1,
+        v: Math.random() + .5
+      };
+      if (mode === 'confetti') {
+        p.w = Math.random() * 8 + 6;
+        p.h = p.w * .5;
+        p.v = Math.random() * 3 + 2;
+        p.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        p.spin = (Math.random() - .5) * .3;
+      } else if (mode === 'tomatoes') {
+        p.sprite = sprite(SAD[Math.floor(Math.random() * SAD.length)]);
+        p.size = Math.random() * 16 + 18;
+        p.v = Math.random() * 3 + 3;
+        p.spin = (Math.random() - .5) * .1;
+      }
+      return p;
+    }
+
+    function fill() {
+      const base = Math.floor(W * H / 9000);
+      const count = mode === 'snow' ? Math.min(220, base) : Math.min(50, Math.floor(base / 3));
+      parts = Array.from({ length: count }, () => spawn(true));
+    }
+
+    function setMode(m) {
+      mode = m;
+      fill();
+    }
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      lights.innerHTML = '<i></i>'.repeat(Math.ceil(W / 38));
+      fill();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < parts.length; i++) {
+        const f = parts[i];
+        f.y += f.v;
+        f.p += mode === 'snow' ? .02 : .05;
+        f.x += Math.sin(f.p) * (mode === 'snow' ? .6 : 1.2);
+        if (f.y > H + 30) { parts[i] = spawn(false); continue; }
+        if (mode === 'snow') {
+          ctx.fillStyle = 'rgba(255,255,255,.85)';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (mode === 'confetti') {
+          f.rot = (f.rot || 0) + f.spin;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.fillStyle = f.color;
+          ctx.fillRect(-f.w / 2, -f.h / 2, f.w, f.h);
+          ctx.restore();
+        } else {
+          f.rot = (f.rot || 0) + f.spin;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.drawImage(f.sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+          ctx.restore();
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) draw();
+
+    tick();
+    setInterval(tick, 250);
+  </script>
+</body>
+</html>
