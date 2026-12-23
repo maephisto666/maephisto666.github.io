@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Stormo nella sfera</title>
+<meta name="claude:search" content="Simulazione 3D interattiva di uccelli che volano dentro una sfera e si influenzano quando si avvicinano, fino a volare in stormo. Si aggiungono uccelli, si regolano i parametri e si osserva la sincronia crescere. Ricorda i boids.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1420;color:#e6ecf5;font:14px/1.4 system-ui,sans-serif}
+canvas#scene{display:block;touch-action:none;cursor:grab}
+.panel{position:fixed;background:rgba(20,30,48,.86);border:1px solid #2b3a55;border-radius:12px;padding:12px;box-sizing:border-box}
+#ctl{top:12px;left:12px;width:250px;max-height:calc(100% - 24px);overflow:auto}
+#stats{right:12px;bottom:12px;width:230px}
+h1{font-size:16px;margin:0 0 8px}
+button{background:#24344f;color:inherit;border:1px solid #3a4d70;border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit}
+button:hover{background:#2f4366}
+button.main{background:#e8a33d;border-color:#e8a33d;color:#17110a;font-weight:600;width:100%}
+.row{display:flex;gap:6px;margin-top:6px}.row button{flex:1}
+label{display:block;margin-top:9px;font-size:12px;color:#aebbd0}
+input[type=range]{width:100%;accent-color:#e8a33d}
+label.chk{display:flex;gap:6px;align-items:center;margin-top:6px}
+summary{cursor:pointer;margin-top:10px}
+.big{font-size:26px;font-weight:600}
+#graph{width:100%;height:56px;display:block}
+small{color:#8d9bb3}
+@media (max-width:640px){#ctl{top:auto;bottom:8px;left:8px;right:8px;width:auto;max-height:42%}#stats{top:8px;bottom:auto;right:8px;width:170px}#graph{height:32px}#stats small{display:none}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="panel" id="ctl">
+  <h1>Stormo nella sfera</h1>
+  <button class="main" id="add">+ Aggiungi un uccello</button>
+  <div class="row"><button id="add10">+10</button><button id="remove">Togli uno</button></div>
+  <div class="row"><button id="pause">Pausa</button><button id="reset">Ricomincia</button></div>
+  <details id="params" open>
+    <summary>Comportamento</summary>
+    <label>Raggio di influenza: <b id="vR"></b><input type="range" id="R" min="3" max="20" step="0.5" value="9"></label>
+    <label>Forza di influenza: <b id="vK"></b><input type="range" id="K" min="0" max="3" step="0.1" value="1"></label>
+    <label>Indipendenza (volo casuale): <b id="vW"></b><input type="range" id="W" min="0" max="3" step="0.1" value="1"></label>
+    <label>Velocità simulazione: <b id="vS"></b><input type="range" id="S" min="0.25" max="5" step="0.25" value="1"></label>
+    <label class="chk"><input type="checkbox" id="memory" checked> Memoria degli incontri</label>
+    <label class="chk"><input type="checkbox" id="links" checked> Mostra i legami</label>
+    <label class="chk"><input type="checkbox" id="trails" checked> Scie</label>
+    <label class="chk"><input type="checkbox" id="leader"> Evidenzia chi è in testa (oro)</label>
+  </details>
+  <p><small>Trascina per ruotare, rotella o due dita per lo zoom.</small></p>
+</div>
+
+<div class="panel" id="stats">
+  <div><span class="big" id="sync">–</span> sincronia</div>
+  <canvas id="graph" width="420" height="112"></canvas>
+  <div><b id="count">1</b> uccelli · <b id="groups">1</b> gruppi</div>
+  <small>100% = tutti volano nella stessa direzione</small>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="sim">
+// ---------- Modello di volo (indipendente dalla grafica) ----------
+const WORLD = 30, SPEED = 7;
+const P = { R: 9, K: 1, W: 1, memory: true };
+
+function rnd3() { // punto casuale nella sfera unitaria
+  let x, y, z;
+  do { x = Math.random()*2-1; y = Math.random()*2-1; z = Math.random()*2-1; }
+  while (x*x+y*y+z*z > 1 || x*x+y*y+z*z < 0.01);
+  return [x, y, z];
+}
+function norm(v, len = 1) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]*len/l, v[1]*len/l, v[2]*len/l]; }
+
+let nextId = 0;
+function makeBird() {
+  return { id: nextId++, p: rnd3().map(c => c*WORLD*0.85), v: norm(rnd3(), SPEED), w: norm(rnd3()), bond: 0 };
+}
+// familiarità tra coppie: cresce stando vicini, svanisce lentamente
+const affinity = new Map();
+const key = (a, b) => a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id;
+
+function step(birds, dt) {
+  const acc = birds.map(() => ({ align: [0,0,0], coh: [0,0,0], sep: [0,0,0], n: 0, bond: 0 }));
+  const links = [];
+  for (let i = 0; i < birds.length; i++) for (let j = i+1; j < birds.length; j++) {
+    const a = birds[i], b = birds[j], k = key(a, b);
+    let f = affinity.get(k) || 0;
+    const d = [b.p[0]-a.p[0], b.p[1]-a.p[1], b.p[2]-a.p[2]];
+    const dist = Math.hypot(...d);
+    const reach = P.R * (1 + 0.8*f);          // chi si conosce si "vede" da più lontano
+    if (dist < reach) {
+      const near = 1 - dist/reach;
+      if (P.memory) f = Math.min(1, f + dt*0.12*(0.3 + near)*P.K);
+      const s = (0.35 + 1.9*f) * (0.35 + near); // influenza: lieve all'inizio, poi forte
+      for (const [me, other, sign, A] of [[a, b, 1, acc[i]], [b, a, -1, acc[j]]]) {
+        for (let c = 0; c < 3; c++) {
+          A.align[c] += s * (other.v[c] - me.v[c]) / SPEED;
+          A.coh[c] += sign * d[c] / reach * f;
+          if (dist < 2.8) A.sep[c] -= sign * d[c] / (dist || 1) * (1 - dist/2.8);
+        }
+        A.n++; A.bond = Math.max(A.bond, f);
+      }
+      links.push([i, j, f]);
+    } else if (f > 0) f = Math.max(0, f - dt*0.006);
+    if (f > 0) affinity.set(k, f); else affinity.delete(k);
+  }
+  birds.forEach((m, i) => {
+    const A = acc[i], r = rnd3();
+    m.w = norm([0,1,2].map(c => m.w[c] + r[c]*Math.sqrt(dt)*1.4)); // la "voglia propria" cambia piano
+    m.bond = A.bond;
+    const free = P.W * (1 - 0.8*A.bond);       // in compagnia si divaga meno
+    const n = Math.sqrt(A.n || 1);
+    const dist = Math.hypot(...m.p);
+    const wall = Math.max(0, (dist - WORLD*0.65) / (WORLD*0.35));
+    const force = [0,1,2].map(c =>
+      m.w[c] * 4 * free
+      + A.align[c] / n * 7 * P.K
+      + A.coh[c] / n * 4 * P.K
+      + A.sep[c] * 14
+      - m.p[c] / (dist || 1) * wall*wall * 16);
+    m.v = norm([0,1,2].map(c => m.v[c] + force[c]*dt), SPEED);
+    for (let c = 0; c < 3; c++) m.p[c] += m.v[c]*dt;
+    const d2 = Math.hypot(...m.p);
+    if (d2 > WORLD - 0.8) m.p = norm(m.p, WORLD - 0.8);
+  });
+  return links;
+}
+function polarization(list) {
+  const s = [0,0,0];
+  list.forEach(b => { for (let c = 0; c < 3; c++) s[c] += b.v[c]/SPEED; });
+  return Math.hypot(...s) / (list.length || 1);
+}
+</script>
+<script>
+// ---------- Grafica e interfaccia ----------
+const $ = id => document.getElementById(id);
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d1420);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+scene.add(new THREE.HemisphereLight(0xdfeaff, 0x30384a, 0.95));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(1, 2, 1.5); scene.add(sun);
+scene.add(new THREE.LineSegments(
+  new THREE.WireframeGeometry(new THREE.SphereGeometry(WORLD, 24, 16)),
+  new THREE.LineBasicMaterial({ color: 0x5d7bb5, transparent: true, opacity: 0.13 })));
+
+function tri(points, mat) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+// modello poligonale: il muso guarda verso +Z
+function birdModel(color) {
+  const mat = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, flatShading: true });
+  const root = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), mat); body.scale.set(1, 0.85, 2.3);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), mat); head.position.set(0, 0.12, 0.85);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 5), new THREE.MeshLambertMaterial({ color: 0xffb020 }));
+  beak.rotation.x = Math.PI/2; beak.position.set(0, 0.1, 1.27);
+  const tail = tri([[0,0,-0.6], [-0.5,0,-1.45], [0.5,0,-1.45]], mat);
+  const wings = [1, -1].map(side => {
+    const w = tri([[0,0,0.45], [1.9*side,0,-0.35], [0,0,-0.35]], mat);
+    w.position.x = 0.25*side; root.add(w); return w;
+  });
+  root.add(body, head, beak, tail);
+  root.scale.setScalar(1.05);
+  return { root, wings, mat };
+}
+
+const TRAIL = 45;
+let birds = [], views = [], paused = false, history = [];
+function addBird(b = makeBird()) {
+  const color = new THREE.Color().setHSL((b.id*0.618) % 1, 0.65, 0.65);
+  const m = birdModel(color);
+  const pts = new Float32Array(TRAIL*3);
+  for (let i = 0; i < TRAIL; i++) pts.set(b.p, i*3);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+  const trail = new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.4 }));
+  trail.frustumCulled = false;
+  scene.add(m.root, trail);
+  birds.push(b);
+  views.push({ ...m, color, trail, phase: Math.random()*6 });
+  $('count').textContent = birds.length;
+}
+function removeBird() {
+  if (!birds.length) return;
+  const b = birds.pop(), v = views.pop();
+  scene.remove(v.root, v.trail);
+  for (const k of affinity.keys()) if (k.split(':').includes(String(b.id))) affinity.delete(k);
+  $('count').textContent = birds.length;
+}
+
+const MAXL = 3000;
+const linkGeo = new THREE.BufferGeometry();
+linkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXL*6), 3));
+linkGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAXL*6), 3));
+const linkLines = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8 }));
+linkLines.frustumCulled = false; scene.add(linkLines);
+
+// gruppi = uccelli collegati tra loro, direttamente o tramite altri
+function clusters(links) {
+  const root = birds.map((_, i) => i);
+  const find = i => root[i] === i ? i : (root[i] = find(root[i]));
+  links.forEach(([i, j]) => root[find(i)] = find(j));
+  const g = {};
+  birds.forEach((_, i) => (g[find(i)] ||= []).push(i));
+  return Object.values(g);
+}
+
+// telecamera orbitale
+let yaw = 0.6, pitch = 0.3, zoom = 1;
+const pointers = new Map();
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); });
+['pointerup','pointercancel'].forEach(t => canvas.addEventListener(t, e => pointers.delete(e.pointerId)));
+canvas.addEventListener('pointermove', e => {
+  const old = pointers.get(e.pointerId); if (!old) return;
+  const now = [e.clientX, e.clientY];
+  if (pointers.size === 1) {
+    yaw -= (now[0]-old[0])*0.006;
+    pitch = Math.max(-1.4, Math.min(1.4, pitch + (now[1]-old[1])*0.006));
+  } else {
+    const o = [...pointers].find(([id]) => id !== e.pointerId)[1];
+    zoom *= Math.hypot(old[0]-o[0], old[1]-o[1]) / (Math.hypot(now[0]-o[0], now[1]-o[1]) || 1);
+  }
+  zoom = Math.max(0.3, Math.min(2.5, zoom));
+  pointers.set(e.pointerId, now);
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.3, Math.min(2.5, zoom*Math.exp(e.deltaY*0.001))); }, { passive: false });
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+$('add').onclick = () => addBird();
+$('add10').onclick = () => { for (let i = 0; i < 10 && birds.length < 150; i++) addBird(); };
+$('remove').onclick = removeBird;
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Riprendi' : 'Pausa'; };
+$('reset').onclick = () => { while (birds.length) removeBird(); affinity.clear(); history = []; addBird(); };
+function readParams() {
+  P.R = +$('R').value; P.K = +$('K').value; P.W = +$('W').value; P.memory = $('memory').checked;
+  if (!P.memory) affinity.clear();
+  $('vR').textContent = P.R; $('vK').textContent = P.K.toFixed(1) + '×';
+  $('vW').textContent = P.W.toFixed(1) + '×'; $('vS').textContent = $('S').value + '×';
+}
+$('params').addEventListener('input', readParams);
+if (innerWidth < 640) $('params').open = false;
+
+const graph = $('graph').getContext('2d');
+function drawStats(groups) {
+  $('groups').textContent = groups.length;
+  const many = birds.length > 1;
+  const s = many ? polarization(birds) : 0;
+  $('sync').textContent = many ? Math.round(s*100) + '%' : '–';
+  if (many && !paused) { history.push(s); if (history.length > 210) history.shift(); }
+  graph.clearRect(0, 0, 420, 112);
+  graph.strokeStyle = '#e8a33d'; graph.lineWidth = 3; graph.beginPath();
+  history.forEach((v, i) => graph[i ? 'lineTo' : 'moveTo'](i*2, 108 - v*104));
+  graph.stroke();
+}
+
+let last = performance.now(), statT = 0, trailT = 0, links = [];
+const look = new THREE.Vector3();
+function frame(now) {
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  if (!paused) {
+    let t = dt * +$('S').value;
+    trailT += t;
+    while (t > 1e-4) { const h = Math.min(t, 1/60); links = step(birds, h); t -= h; }
+  }
+  const groups = clusters(links.filter(l => l[0] < birds.length && l[1] < birds.length));
+  const leaders = new Set();
+  if ($('leader').checked) groups.filter(g => g.length > 1).forEach(g => {
+    const mean = [0,1,2].map(c => g.reduce((s, i) => s + birds[i].v[c], 0));
+    const ahead = i => birds[i].p[0]*mean[0] + birds[i].p[1]*mean[1] + birds[i].p[2]*mean[2];
+    leaders.add(g.reduce((a, b) => ahead(b) > ahead(a) ? b : a));
+  });
+  const sample = trailT > 0.06; if (sample) trailT = 0;
+  birds.forEach((b, i) => {
+    const v = views[i];
+    v.root.position.set(...b.p);
+    look.set(b.p[0]+b.v[0], b.p[1]+b.v[1], b.p[2]+b.v[2]);
+    v.root.lookAt(look);
+    if (!paused) v.phase += dt * 11 * Math.min(2, +$('S').value);
+    v.wings[0].rotation.z = Math.sin(v.phase)*0.6;
+    v.wings[1].rotation.z = -Math.sin(v.phase)*0.6;
+    v.mat.color.set(leaders.has(i) ? 0xffd21f : v.color);
+    v.root.scale.setScalar(leaders.has(i) ? 1.6 : 1.05);
+    v.trail.visible = $('trails').checked;
+    const a = v.trail.geometry.attributes.position;
+    if (sample) { a.array.copyWithin(0, 3); a.array.set(b.p, (TRAIL-1)*3); a.needsUpdate = true; }
+  });
+  const lp = linkGeo.attributes.position, lc = linkGeo.attributes.color;
+  let n = 0;
+  if ($('links').checked) for (const [i, j, f] of links) {
+    if (n >= MAXL || i >= birds.length || j >= birds.length) continue;
+    lp.array.set(birds[i].p, n*6); lp.array.set(birds[j].p, n*6+3);
+    const c = [0.2 + 0.75*f, 0.3 + 0.4*f, 0.5 - 0.25*f]; // blu tenue -> ambra
+    lc.array.set(c, n*6); lc.array.set(c, n*6+3); n++;
+  }
+  linkGeo.setDrawRange(0, n*2); lp.needsUpdate = lc.needsUpdate = true;
+
+  const fit = Math.max(1, 1.1/camera.aspect);
+  const dist = 82 * zoom * fit;
+  camera.position.set(dist*Math.cos(pitch)*Math.sin(yaw), dist*Math.sin(pitch), dist*Math.cos(pitch)*Math.cos(yaw));
+  camera.lookAt(0, 0, 0);
+  renderer.render(scene, camera);
+  if (now - statT > 200) { statT = now; drawStats(groups); }
+  requestAnimationFrame(frame);
+}
+
+function start(saved) {
+  if (saved && saved.birds) {
+    saved.birds.forEach(b => { addBird(b); nextId = Math.max(nextId, b.id+1); });
+    saved.aff.forEach(([k, f]) => affinity.set(k, f));
+    for (const id in saved.ui) { const e = $(id); e[e.type === 'checkbox' ? 'checked' : 'value'] = saved.ui[id]; }
+  } else addBird();
+  readParams();
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot(() => ({ birds, aff: [...affinity],
+  ui: Object.fromEntries([...document.querySelectorAll('input')].map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value])) }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
